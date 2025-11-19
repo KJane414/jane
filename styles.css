@@ -1,0 +1,624 @@
+/* ========================================
+   大調音階盤 - 樣式表
+   ======================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #333;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+/* ========== 頁首 ========== */
+header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+header h1 {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  font-size: 1.1rem;
+  opacity: 0.95;
+  font-weight: 300;
+}
+
+/* ========== 主內容 ========== */
+main {
+  padding: 40px 20px;
+}
+
+section {
+  margin-bottom: 50px;
+}
+
+section h2 {
+  font-size: 1.8rem;
+  margin-bottom: 20px;
+  color: #667eea;
+  border-bottom: 3px solid #667eea;
+  padding-bottom: 10px;
+}
+
+/* ========== 音階盤區域 ========== */
+.wheel-section {
+  margin-bottom: 50px;
+}
+
+.controls-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+.controls-header label {
+  font-weight: 600;
+  color: #333;
+  font-size: 1.05rem;
+}
+
+.controls-header select {
+  flex: 1;
+  min-width: 200px;
+  padding: 12px 15px;
+  border: 2px solid #667eea;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: white;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.controls-header select:hover {
+  border-color: #764ba2;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+}
+
+.controls-header select:focus {
+  outline: none;
+  border-color: #764ba2;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.canvas-container {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#scale-wheel-canvas {
+  flex: 1;
+  min-width: 300px;
+  max-width: 400px;
+  height: auto;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transition: transform 0.5s ease;
+}
+
+.wheel-info {
+  flex: 1;
+  min-width: 250px;
+  background: #f8f9fa;
+  padding: 25px;
+  border-radius: 12px;
+  border-left: 4px solid #667eea;
+}
+
+#current-scale-label {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 15px;
+}
+
+.scale-notes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.note-badge {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #667eea;
+  color: white;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+}
+
+.note-badge:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.note-badge.highlighted {
+  background: #764ba2;
+  animation: pulse 0.5s ease;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+/* ========== 和弦查詢區域 ========== */
+.chord-section {
+  background: #f8f9fa;
+  padding: 30px;
+  border-radius: 12px;
+  border-left: 4px solid #667eea;
+}
+
+.chord-input-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+#chord-input {
+  flex: 1;
+  min-width: 250px;
+  padding: 12px 16px;
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+#chord-input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+#search-btn {
+  padding: 12px 30px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+#search-btn:hover {
+  background: #764ba2;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transform: translateY(-2px);
+}
+
+#search-btn:active {
+  transform: translateY(0);
+}
+
+.chord-results {
+  transition: all 0.3s ease;
+}
+
+.chord-results.hidden {
+  display: none;
+}
+
+.result-card {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  border-left: 4px solid #667eea;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.chord-result-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  align-items: start;
+}
+
+.chord-info {
+  min-width: 0;
+}
+
+.chord-info .result-card {
+  margin: 0;
+}
+
+.result-card h3 {
+  font-size: 1.5rem;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.result-content {
+  display: grid;
+  gap: 20px;
+}
+
+.result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-item label {
+  font-weight: 600;
+  color: #667eea;
+  font-size: 1rem;
+}
+
+.notes-display,
+.degrees-display {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.note-tag,
+.degree-tag {
+  display: inline-block;
+  padding: 8px 12px;
+  background: #e8eef7;
+  color: #667eea;
+  border-radius: 6px;
+  font-weight: 500;
+  border: 1px solid #667eea;
+  transition: all 0.3s ease;
+}
+
+.note-tag:hover,
+.degree-tag:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
+}
+
+/* ========== 吉他指板 ========== */
+.fingerboard-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: center;
+}
+
+.fingerboard-container {
+  width: 100%;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #e0e0e0;
+  padding: 15px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+#fingerboard-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.fingering-controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.fingering-btn {
+  padding: 10px 20px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 120px;
+}
+
+.fingering-btn:hover {
+  background: #764ba2;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  transform: translateY(-2px);
+}
+
+.fingering-btn:active {
+  transform: translateY(0);
+}
+
+.fingering-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ========== 級數和弦列表 ========== */
+.degrees-section {
+  background: #f8f9fa;
+  padding: 30px;
+  border-radius: 12px;
+  border-left: 4px solid #764ba2;
+}
+
+.degrees-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.degree-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  border-left: 4px solid #667eea;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+}
+
+.degree-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2);
+}
+
+.degree-card.selected {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-left-color: white;
+}
+
+.degree-card.selected .degree-label,
+.degree-card.selected .degree-name {
+  color: white;
+}
+
+.degree-label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #667eea;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.degree-card.selected .degree-label {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.degree-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.degree-chord {
+  font-size: 0.95rem;
+  color: #666;
+  font-style: italic;
+  margin-bottom: 10px;
+}
+
+.degree-card.selected .degree-chord {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.play-icon {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  font-size: 1.2rem;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.degree-card:hover .play-icon {
+  opacity: 1;
+}
+
+/* ========== 頁尾 ========== */
+footer {
+  background: #f8f9fa;
+  border-top: 1px solid #e0e0e0;
+  padding: 20px;
+  text-align: center;
+  color: #666;
+  font-size: 0.95rem;
+}
+
+footer a {
+  color: #667eea;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+footer a:hover {
+  color: #764ba2;
+  text-decoration: underline;
+}
+
+/* ========== 響應式設計 ========== */
+@media (max-width: 768px) {
+  header h1 {
+    font-size: 2rem;
+  }
+
+  .subtitle {
+    font-size: 1rem;
+  }
+
+  main {
+    padding: 25px 15px;
+  }
+
+  section h2 {
+    font-size: 1.5rem;
+    margin-bottom: 15px;
+  }
+
+  .canvas-container {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .wheel-info {
+    width: 100%;
+  }
+
+  #scale-wheel-canvas {
+    max-width: 100%;
+  }
+
+  .controls-header select {
+    min-width: 150px;
+  }
+
+  .degrees-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .degree-card {
+    padding: 15px;
+  }
+
+  .degree-name {
+    font-size: 1.2rem;
+  }
+
+  /* 指板響應式 - 改為上下堆疊 */
+  .chord-result-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .fingerboard-container {
+    width: 100%;
+  }
+
+  #fingerboard-canvas {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    border-radius: 8px;
+  }
+
+  header {
+    padding: 25px 15px;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+  }
+
+  main {
+    padding: 15px 10px;
+  }
+
+  section {
+    margin-bottom: 30px;
+  }
+
+  section h2 {
+    font-size: 1.3rem;
+  }
+
+  .chord-input-group {
+    flex-direction: column;
+  }
+
+  #chord-input,
+  #search-btn {
+    width: 100%;
+  }
+
+  .controls-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .controls-header select {
+    width: 100%;
+  }
+
+  .scale-notes {
+    gap: 6px;
+  }
+
+  .note-badge {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+
+  .degrees-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ========== 工具類 ========== */
+.hidden {
+  display: none;
+}
+
+/* Canvas 動畫 */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinning {
+  animation: spin 2s linear infinite;
+}

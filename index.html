@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大調音階盤 - 和弦與轉調工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎵 大調音階盤</h1>
+      <p class="subtitle">快速理解和弦與轉調的交互式工具</p>
+    </header>
+
+    <main>
+      <!-- 音階盤區域 -->
+      <section class="wheel-section">
+        <div class="controls-header">
+          <label for="key-select">選擇調性：</label>
+          <select id="key-select">
+            <option value="C">C 大調</option>
+            <option value="C#">C# 大調</option>
+            <option value="D">D 大調</option>
+            <option value="D#">D# 大調</option>
+            <option value="E">E 大調</option>
+            <option value="F">F 大調</option>
+            <option value="F#">F# 大調</option>
+            <option value="G">G 大調</option>
+            <option value="G#">G# 大調</option>
+            <option value="A">A 大調</option>
+            <option value="A#">A# 大調</option>
+            <option value="B">B 大調</option>
+          </select>
+        </div>
+
+        <!-- 圓形音階盤（Canvas） -->
+        <div class="canvas-container">
+          <canvas id="scale-wheel-canvas" width="400" height="400"></canvas>
+          <div class="wheel-info">
+            <p id="current-scale-label">C 大調音階</p>
+            <div id="scale-notes" class="scale-notes"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 和弦查詢區域 -->
+      <section class="chord-section">
+        <h2>和弦查詢</h2>
+        <div class="chord-input-group">
+          <input 
+            type="text" 
+            id="chord-input" 
+            placeholder="輸入和弦，例如：C、Cm、Cmaj7、Dsus4"
+            autocomplete="off"
+          >
+          <button id="search-btn">查詢</button>
+        </div>
+
+        <!-- 和弦結果與指法圖 -->
+        <div id="chord-results" class="chord-results hidden">
+          <div class="chord-result-layout">
+            <!-- 左側：和弦信息 -->
+            <div class="chord-info">
+              <div class="result-card">
+                <h3 id="chord-name">和弦名稱</h3>
+                <div class="result-content">
+                  <div class="result-item">
+                    <label>構成音：</label>
+                    <div id="chord-notes" class="notes-display"></div>
+                  </div>
+                  <div class="result-item">
+                    <label>級數標記（各調）：</label>
+                    <div id="chord-degrees" class="degrees-display"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右側：吉他指板 -->
+            <div class="fingerboard-wrapper">
+              <div class="fingerboard-container">
+                <canvas id="fingerboard-canvas" width="400" height="320"></canvas>
+              </div>
+              <div class="fingering-controls" id="fingering-controls" style="display: none;">
+                <button id="prev-fingering-btn" class="fingering-btn">← 上一種</button>
+                <button id="next-fingering-btn" class="fingering-btn">下一種 →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 大調級數和弦區域 -->
+      <section class="degrees-section">
+        <h2>大調級數和弦</h2>
+        <div id="degrees-list" class="degrees-list"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>🎼 純前端工具 | 使用 <a href="https://gun.eco/" target="_blank">GUN.js</a> 同步 | <a href="test.html" target="_blank">查看測試</a></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+  <!-- Tone.js 音頻庫（CDN） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script>
+    // 初始化應用
+    document.addEventListener('DOMContentLoaded', () => {
+      const app = new MusicApp();
+      app.init();
+    });
+  </script>
+</body>
+</html>

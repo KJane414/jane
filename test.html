@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大調音階盤 - TDD 測試</title>
+  
+  <!-- Mocha CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.2.0/mocha.min.css">
+  
+  <!-- Chai & Mocha JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chai/4.3.7/chai.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.2.0/mocha.min.js"></script>
+  
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+    #mocha {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎵 大調音階盤 - TDD 測試套件</h1>
+  <div id="mocha"></div>
+
+  <script>
+    // 設定 Mocha
+    mocha.setup('bdd');
+    const expect = chai.expect;
+
+    // ============================================
+    // 核心模塊：音樂理論常數與工具函數
+    // ============================================
+
+    /**
+     * 全局常數定義
+     */
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const NOTE_NAMES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    
+    // 大調音階內的級數（半音距離）
+    const MAJOR_SCALE_INTERVALS = [0, 2, 4, 5, 7, 9, 11];
+    
+    // 大調級數和弦（Root Position）
+    const MAJOR_SCALE_DEGREES = [
+      { degree: 'I', interval: 0, chord: 'maj7' },
+      { degree: 'ii', interval: 2, chord: 'm7' },
+      { degree: 'iii', interval: 4, chord: 'm7' },
+      { degree: 'IV', interval: 5, chord: 'maj7' },
+      { degree: 'V', interval: 7, chord: '7' },
+      { degree: 'vi', interval: 9, chord: 'm7' },
+      { degree: 'vii°', interval: 11, chord: 'm7b5' }
+    ];
+
+    /**
+     * ChordParser - 解析和弦名稱
+     * 支援的和弦類型：Major、Minor、maj7、m7、7、aug、dim、sus4、sus2
+     */
+    class ChordParser {
+      // 和弦類型到音程間隔的映射
+      static CHORD_INTERVALS = {
+        'major': [0, 4, 7],                    // Major triad: Root, Major 3rd, Perfect 5th
+        'maj': [0, 4, 7],
+        'maj7': [0, 4, 7, 11],                 // Maj7: Major Triad + Major 7th
+        'M7': [0, 4, 7, 11],
+        'm': [0, 3, 7],                        // Minor: Root, Minor 3rd, Perfect 5th
+        'min': [0, 3, 7],
+        'm7': [0, 3, 7, 10],                   // Min7: Minor Triad + Minor 7th
+        'min7': [0, 3, 7, 10],
+        '7': [0, 4, 7, 10],                    // Dominant 7: Major Triad + Minor 7th
+        'dom7': [0, 4, 7, 10],
+        'aug': [0, 4, 8],                      // Augmented: Root, Major 3rd, Augmented 5th
+        'dim': [0, 3, 6],                      // Diminished: Root, Minor 3rd, Diminished 5th
+        'dim7': [0, 3, 6, 9],                  // Fully Diminished 7th
+        'sus2': [0, 2, 7],                     // Sus2: Root, Major 2nd, Perfect 5th
+        'sus4': [0, 5, 7],                     // Sus4: Root, Perfect 4th, Perfect 5th
+      };
+
+      /**
+       * 解析和弦名稱
+       * @param {string} chordName - 和弦名稱，如 'C', 'Cm', 'Cmaj7', 'Dsus4'
+       * @returns {object} { root, type, intervals, notes }
+       */
+      static parse(chordName) {
+        if (!chordName || typeof chordName !== 'string') {
+          throw new Error('Invalid chord name: must be a non-empty string');
+        }
+
+        const trimmed = chordName.trim();
+        
+        // 提取根音（可能包含 # 或 b）
+        let rootMatch = trimmed.match(/^([A-G][#b]?)/);
+        if (!rootMatch) {
+          throw new Error(`Invalid chord name: ${chordName}`);
+        }
+
+        const root = rootMatch[1];
+        const chordType = trimmed.substring(root.length) || 'major';
+
+        // 驗證和弦類型
+        if (!this.CHORD_INTERVALS[chordType]) {
+          throw new Error(`Unknown chord type: ${chordType}`);
+        }
+
+        // 找出根音的索引（優先使用銳音名字）
+        let rootIndex = NOTE_NAMES.indexOf(root);
+        if (rootIndex === -1) {
+          rootIndex = NOTE_NAMES_FLAT.indexOf(root);
+        }
+        if (rootIndex === -1) {
+          throw new Error(`Invalid root note: ${root}`);
+        }
+
+        // 獲取該和弦的音程間隔
+        const intervals = this.CHORD_INTERVALS[chordType];
+
+        // 計算構成音
+        const notes = intervals.map(interval => {
+          const noteIndex = (rootIndex + interval) % 12;
+          return NOTE_NAMES[noteIndex];
+        });
+
+        return {
+          root,
+          type: chordType,
+          intervals,
+          notes
+        };
+      }
+    }
+
+    /**
+     * MusicTheory - 音樂理論工具
+     */
+    class MusicTheory {
+      /**
+       * 獲取某調性的大調音階（7 個自然音）
+       * @param {string} keyRoot - 調性根音，如 'C', 'G', 'D'
+       * @returns {array} 7 個音符的數組
+       */
+      static getMajorScale(keyRoot) {
+        // 找出根音的索引
+        let rootIndex = NOTE_NAMES.indexOf(keyRoot);
+        if (rootIndex === -1) {
+          rootIndex = NOTE_NAMES_FLAT.indexOf(keyRoot);
+        }
+        if (rootIndex === -1) {
+          throw new Error(`Invalid key root: ${keyRoot}`);
+        }
+
+        // 計算大調音階內的 7 個音（按半音間隔 0,2,4,5,7,9,11）
+        const scale = MAJOR_SCALE_INTERVALS.map(interval => {
+          const noteIndex = (rootIndex + interval) % 12;
+          return NOTE_NAMES[noteIndex];
+        });
+
+        return scale;
+      }
+
+      /**
+       * 計算盤面的旋轉角度（根據調性）
+       * 12 個半音 = 360°，所以 1 個半音 = 30°
+       * @param {string} keyRoot - 調性根音
+       * @returns {number} 旋轉角度（度）
+       */
+      static getRotationAngle(keyRoot) {
+        let rootIndex = NOTE_NAMES.indexOf(keyRoot);
+        if (rootIndex === -1) {
+          rootIndex = NOTE_NAMES_FLAT.indexOf(keyRoot);
+        }
+        if (rootIndex === -1) {
+          throw new Error(`Invalid key root: ${keyRoot}`);
+        }
+
+        // C = 0°, C# = 30°, D = 60°, ...
+        return rootIndex * 30;
+      }
+
+      /**
+       * 獲取某調性內的大調級數和弦
+       * @param {string} keyRoot - 調性根音
+       * @returns {array} 包含 7 個級數和弦的對象數組
+       */
+      static getMajorScaleDegreeChords(keyRoot) {
+        const scale = this.getMajorScale(keyRoot);
+        
+        return MAJOR_SCALE_DEGREES.map((degree, index) => ({
+          ...degree,
+          root: scale[index],
+          name: scale[index] + (degree.chord === 'maj7' ? 'maj7' : 
+                                 degree.chord === 'm7' ? 'm7' : 
+                                 degree.chord === '7' ? '7' : 'm7b5')
+        }));
+      }
+
+      /**
+       * 獲取和弦在某調性中的級數標記
+       * @param {string} chordName - 和弦名稱（如 'C', 'Dm', 'Gmaj7'）
+       * @param {string} keyRoot - 調性根音
+       * @returns {object|null} { degree, root, isDiatonic } 或 null
+       */
+      static getChordDegreeInKey(chordName, keyRoot) {
+        try {
+          const parsed = ChordParser.parse(chordName);
+          const degrees = this.getMajorScaleDegreeChords(keyRoot);
+          
+          // 尋找相同根音的級數
+          const match = degrees.find(d => d.root === parsed.root);
+          
+          if (!match) {
+            return null;
+          }
+
+          return {
+            degree: match.degree,
+            root: match.root,
+            isDiatonic: true
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+
+    /**
+     * ScaleWheel - 圓盤狀態管理
+     */
+    class ScaleWheel {
+      constructor() {
+        this.currentKey = 'C';
+        this.selectedChord = null;
+        this.highlightedNotes = [];
+      }
+
+      /**
+       * 設定目前調性
+       * @param {string} keyRoot - 調性根音
+       */
+      setKey(keyRoot) {
+        // 驗證根音有效性
+        if (NOTE_NAMES.indexOf(keyRoot) === -1 && NOTE_NAMES_FLAT.indexOf(keyRoot) === -1) {
+          throw new Error(`Invalid key: ${keyRoot}`);
+        }
+        this.currentKey = keyRoot;
+      }
+
+      /**
+       * 設定選中的和弦
+       * @param {string} chordName - 和弦名稱
+       */
+      setChord(chordName) {
+        try {
+          const parsed = ChordParser.parse(chordName);
+          this.selectedChord = parsed;
+          this.highlightedNotes = parsed.notes;
+        } catch (e) {
+          throw new Error(`Failed to set chord: ${e.message}`);
+        }
+      }
+
+      /**
+       * 獲取盤面旋轉角度
+       * @returns {number} 旋轉角度（度）
+       */
+      getRotationAngle() {
+        return MusicTheory.getRotationAngle(this.currentKey);
+      }
+
+      /**
+       * 獲取目前調性的音階
+       * @returns {array} 7 個音符的數組
+       */
+      getScale() {
+        return MusicTheory.getMajorScale(this.currentKey);
+      }
+
+      /**
+       * 獲取目前調性的級數和弦
+       * @returns {array} 包含 7 個級數和弦的對象數組
+       */
+      getDegreeChords() {
+        return MusicTheory.getMajorScaleDegreeChords(this.currentKey);
+      }
+
+      /**
+       * 獲取選中和弦在目前調性中的級數
+       * @returns {object|null}
+       */
+      getSelectedChordDegree() {
+        if (!this.selectedChord) {
+          return null;
+        }
+        return MusicTheory.getChordDegreeInKey(this.selectedChord.root + this.selectedChord.type, this.currentKey);
+      }
+    }
+
+    // ============================================
+    // TDD 測試開始
+    // ============================================
+
+    // ========== ChordParser 測試 ==========
+    describe('ChordParser', () => {
+      
+      describe('基本三和音', () => {
+        it('應正確解析 "C" 為 C 大三和音', () => {
+          const result = ChordParser.parse('C');
+          expect(result.root).to.equal('C');
+          expect(result.type).to.equal('major');
+          expect(result.notes).to.deep.equal(['C', 'E', 'G']);
+        });
+
+        it('應正確解析 "Cm" 為 C 小三和音', () => {
+          const result = ChordParser.parse('Cm');
+          expect(result.root).to.equal('C');
+          expect(result.type).to.equal('m');
+          expect(result.notes).to.deep.equal(['C', 'Eb', 'G']);
+        });
+
+        it('應正確解析 "G" 為 G 大三和音', () => {
+          const result = ChordParser.parse('G');
+          expect(result.notes).to.deep.equal(['G', 'B', 'D']);
+        });
+
+        it('應正確解析 "Am" 為 A 小三和音', () => {
+          const result = ChordParser.parse('Am');
+          expect(result.notes).to.deep.equal(['A', 'C', 'E']);
+        });
+      });
+
+      describe('七和音', () => {
+        it('應正確解析 "Cmaj7"', () => {
+          const result = ChordParser.parse('Cmaj7');
+          expect(result.notes).to.deep.equal(['C', 'E', 'G', 'B']);
+        });
+
+        it('應正確解析 "C7" 為 C 屬七和弦', () => {
+          const result = ChordParser.parse('C7');
+          expect(result.notes).to.deep.equal(['C', 'E', 'G', 'Bb']);
+        });
+
+        it('應正確解析 "Cm7" 為 C 小七和弦', () => {
+          const result = ChordParser.parse('Cm7');
+          expect(result.notes).to.deep.equal(['C', 'Eb', 'G', 'Bb']);
+        });
+
+        it('應正確解析 "Dm7"', () => {
+          const result = ChordParser.parse('Dm7');
+          expect(result.notes).to.deep.equal(['D', 'F', 'A', 'C']);
+        });
+      });
+
+      describe('變化和弦', () => {
+        it('應正確解析 "Caug" 為增和弦', () => {
+          const result = ChordParser.parse('Caug');
+          expect(result.notes).to.deep.equal(['C', 'E', 'G#']);
+        });
+
+        it('應正確解析 "Cdim" 為減和弦', () => {
+          const result = ChordParser.parse('Cdim');
+          expect(result.notes).to.deep.equal(['C', 'Eb', 'Gb']);
+        });
+
+        it('應正確解析 "Csus4"', () => {
+          const result = ChordParser.parse('Csus4');
+          expect(result.notes).to.deep.equal(['C', 'F', 'G']);
+        });
+
+        it('應正確解析 "Csus2"', () => {
+          const result = ChordParser.parse('Csus2');
+          expect(result.notes).to.deep.equal(['C', 'D', 'G']);
+        });
+      });
+
+      describe('錯誤處理', () => {
+        it('應在無效和弦類型時拋出錯誤', () => {
+          expect(() => ChordParser.parse('Cinvalid')).to.throw();
+        });
+
+        it('應在無效根音時拋出錯誤', () => {
+          expect(() => ChordParser.parse('H')).to.throw();
+        });
+
+        it('應在空字符串時拋出錯誤', () => {
+          expect(() => ChordParser.parse('')).to.throw();
+        });
+
+        it('應在 null 輸入時拋出錯誤', () => {
+          expect(() => ChordParser.parse(null)).to.throw();
+        });
+      });
+    });
+
+    // ========== MusicTheory 測試 ==========
+    describe('MusicTheory', () => {
+      
+      describe('大調音階計算', () => {
+        it('應正確計算 C 大調音階', () => {
+          const scale = MusicTheory.getMajorScale('C');
+          expect(scale).to.deep.equal(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+        });
+
+        it('應正確計算 G 大調音階', () => {
+          const scale = MusicTheory.getMajorScale('G');
+          expect(scale).to.deep.equal(['G', 'A', 'B', 'C', 'D', 'E', 'F#']);
+        });
+
+        it('應正確計算 D 大調音階', () => {
+          const scale = MusicTheory.getMajorScale('D');
+          expect(scale).to.deep.equal(['D', 'E', 'F#', 'G', 'A', 'B', 'C#']);
+        });
+
+        it('應正確計算 F 大調音階', () => {
+          const scale = MusicTheory.getMajorScale('F');
+          expect(scale).to.deep.equal(['F', 'G', 'A', 'Bb', 'C', 'D', 'E']);
+        });
+
+        it('應正確計算 A 大調音階', () => {
+          const scale = MusicTheory.getMajorScale('A');
+          expect(scale).to.deep.equal(['A', 'B', 'C#', 'D', 'E', 'F#', 'G#']);
+        });
+      });
+
+      describe('盤面旋轉角度', () => {
+        it('C 調應旋轉 0°', () => {
+          expect(MusicTheory.getRotationAngle('C')).to.equal(0);
+        });
+
+        it('G 調應旋轉 210°（7 個半音 × 30°）', () => {
+          expect(MusicTheory.getRotationAngle('G')).to.equal(210);
+        });
+
+        it('D 調應旋轉 60°（2 個半音 × 30°）', () => {
+          expect(MusicTheory.getRotationAngle('D')).to.equal(60);
+        });
+
+        it('F 調應旋轉 300°（10 個半音 × 30°）', () => {
+          expect(MusicTheory.getRotationAngle('F')).to.equal(300);
+        });
+
+        it('A 調應旋轉 90°（3 個半音 × 30°）', () => {
+          expect(MusicTheory.getRotationAngle('A')).to.equal(90);
+        });
+      });
+
+      describe('大調級數和弦', () => {
+        it('應正確計算 C 大調的級數和弦', () => {
+          const degrees = MusicTheory.getMajorScaleDegreeChords('C');
+          expect(degrees).to.have.lengthOf(7);
+          expect(degrees[0]).to.include({ degree: 'I', root: 'C', chord: 'maj7' });
+          expect(degrees[1]).to.include({ degree: 'ii', root: 'D', chord: 'm7' });
+          expect(degrees[4]).to.include({ degree: 'V', root: 'G', chord: '7' });
+        });
+
+        it('應正確計算 G 大調的級數和弦', () => {
+          const degrees = MusicTheory.getMajorScaleDegreeChords('G');
+          expect(degrees[0].root).to.equal('G');
+          expect(degrees[3].root).to.equal('C');
+          expect(degrees[4].root).to.equal('D');
+        });
+
+        it('應正確計算 F 大調的級數和弦', () => {
+          const degrees = MusicTheory.getMajorScaleDegreeChords('F');
+          expect(degrees[0].root).to.equal('F');
+          expect(degrees[3].root).to.equal('Bb');
+        });
+      });
+
+      describe('和弦級數判定', () => {
+        it('C 在 C 大調應為 I 級', () => {
+          const result = MusicTheory.getChordDegreeInKey('C', 'C');
+          expect(result).to.include({ degree: 'I', isDiatonic: true });
+        });
+
+        it('Dm 在 C 大調應為 ii 級', () => {
+          const result = MusicTheory.getChordDegreeInKey('Dm', 'C');
+          expect(result).to.include({ degree: 'ii', isDiatonic: true });
+        });
+
+        it('G 在 C 大調應為 V 級', () => {
+          const result = MusicTheory.getChordDegreeInKey('G', 'C');
+          expect(result).to.include({ degree: 'V', isDiatonic: true });
+        });
+
+        it('D 在 G 大調應為 II 級', () => {
+          const result = MusicTheory.getChordDegreeInKey('D', 'G');
+          expect(result).to.include({ degree: 'ii', isDiatonic: true });
+        });
+
+        it('非調內音應返回 null', () => {
+          const result = MusicTheory.getChordDegreeInKey('C#', 'C');
+          expect(result).to.be.null;
+        });
+      });
+    });
+
+    // ========== ScaleWheel 測試 ==========
+    describe('ScaleWheel', () => {
+      let wheel;
+
+      beforeEach(() => {
+        wheel = new ScaleWheel();
+      });
+
+      describe('調性管理', () => {
+        it('預設調性應為 C', () => {
+          expect(wheel.currentKey).to.equal('C');
+        });
+
+        it('應能設定調性為 G', () => {
+          wheel.setKey('G');
+          expect(wheel.currentKey).to.equal('G');
+        });
+
+        it('應能設定調性為 D', () => {
+          wheel.setKey('D');
+          expect(wheel.currentKey).to.equal('D');
+        });
+
+        it('無效調性應拋出錯誤', () => {
+          expect(() => wheel.setKey('H')).to.throw();
+        });
+      });
+
+      describe('盤面旋轉', () => {
+        it('C 調旋轉角度應為 0°', () => {
+          wheel.setKey('C');
+          expect(wheel.getRotationAngle()).to.equal(0);
+        });
+
+        it('G 調旋轉角度應為 210°', () => {
+          wheel.setKey('G');
+          expect(wheel.getRotationAngle()).to.equal(210);
+        });
+
+        it('D 調旋轉角度應為 60°', () => {
+          wheel.setKey('D');
+          expect(wheel.getRotationAngle()).to.equal(60);
+        });
+      });
+
+      describe('音階獲取', () => {
+        it('C 調應返回 C 大調音階', () => {
+          const scale = wheel.getScale();
+          expect(scale).to.deep.equal(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+        });
+
+        it('G 調應返回 G 大調音階', () => {
+          wheel.setKey('G');
+          const scale = wheel.getScale();
+          expect(scale).to.deep.equal(['G', 'A', 'B', 'C', 'D', 'E', 'F#']);
+        });
+      });
+
+      describe('級數和弦', () => {
+        it('C 調應返回 7 個級數和弦', () => {
+          const degrees = wheel.getDegreeChords();
+          expect(degrees).to.have.lengthOf(7);
+        });
+
+        it('G 調的第一個級數應是 Gmaj7', () => {
+          wheel.setKey('G');
+          const degrees = wheel.getDegreeChords();
+          expect(degrees[0].root).to.equal('G');
+          expect(degrees[0].degree).to.equal('I');
+        });
+      });
+
+      describe('和弦選擇', () => {
+        it('應能設定選中的和弦', () => {
+          wheel.setChord('Cmaj7');
+          expect(wheel.selectedChord.root).to.equal('C');
+          expect(wheel.highlightedNotes).to.deep.equal(['C', 'E', 'G', 'B']);
+        });
+
+        it('應能獲取選中和弦的級數', () => {
+          wheel.setChord('G');
+          const degree = wheel.getSelectedChordDegree();
+          expect(degree.degree).to.equal('V');
+        });
+
+        it('無效和弦應拋出錯誤', () => {
+          expect(() => wheel.setChord('Cinvalid')).to.throw();
+        });
+      });
+    });
+
+    // ========== GuitarFingering 測試 ==========
+    describe('GuitarFingering', () => {
+      
+      describe('指法計算', () => {
+        it('應正確計算 C 大三和音的標準指法', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('C');
+          expect(fingerings).to.be.an('array');
+          expect(fingerings.length).to.be.at.least(1);
+          expect(fingerings[0]).to.have.property('strings');
+          expect(fingerings[0]).to.have.property('frets');
+          expect(fingerings[0]).to.have.property('difficulty');
+        });
+
+        it('應包含和弦的必要音符', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('C');
+          const chordNotes = ChordParser.parse('C').notes; // ['C', 'E', 'G']
+          
+          // 至少有一種指法包含所有必要音符
+          const hasComplete = fingerings.some(f => {
+            const fingeredNotes = f.frets.map((fret, idx) => 
+              fret >= 0 ? GuitarFingering.getNoteAtFret(idx, fret) : null
+            ).filter(n => n !== null && n !== 'X');
+            
+            return chordNotes.every(note => fingeredNotes.includes(note));
+          });
+          
+          expect(hasComplete).to.be.true;
+        });
+
+        it('應為 Dm 提供多種指法（2-3 種）', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('Dm');
+          expect(fingerings.length).to.be.at.least(2);
+          expect(fingerings.length).to.be.at.most(3);
+        });
+
+        it('應正確標記開放弦與閉位和弦', () => {
+          // Em 應包含開放弦指法（E、B 弦開放）
+          const emFingerings = GuitarFingering.calculateFingeringOptions('Em');
+          const hasOpen = emFingerings.some(f => f.isOpen);
+          expect(hasOpen).to.be.true;
+        });
+
+        it('應計算難度等級（初級/中級/高級）', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('Cmaj7');
+          fingerings.forEach(f => {
+            expect(['初級', '中級', '高級']).to.include(f.difficulty);
+          });
+        });
+      });
+
+      describe('吉他標準調音', () => {
+        it('6 弦吉他應為 E-A-D-G-B-E', () => {
+          const openStrings = GuitarFingering.OPEN_STRINGS;
+          expect(openStrings).to.deep.equal(['E', 'A', 'D', 'G', 'B', 'E']);
+        });
+
+        it('應正確計算各弦各品的音符', () => {
+          // 第 1 弦（E）第 1 品應為 F
+          expect(GuitarFingering.getNoteAtFret(0, 1)).to.equal('F');
+          
+          // 第 1 弦（E）第 5 品應為 A
+          expect(GuitarFingering.getNoteAtFret(0, 5)).to.equal('A');
+          
+          // 第 2 弦（B）第 3 品應為 D
+          expect(GuitarFingering.getNoteAtFret(4, 3)).to.equal('D');
+        });
+      });
+
+      describe('指法困難度計算', () => {
+        it('開放弦和弦應為初級', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('Em');
+          const openFingering = fingerings.find(f => f.isOpen);
+          expect(openFingering.difficulty).to.equal('初級');
+        });
+
+        it('需要橫按的應為中級或高級', () => {
+          const fingerings = GuitarFingering.calculateFingeringOptions('Fm');
+          fingerings.forEach(f => {
+            if (f.requiresBarre) {
+              expect(['中級', '高級']).to.include(f.difficulty);
+            }
+          });
+        });
+      });
+    });
+
+    // 運行測試
+    mocha.run();
+  </script>
+</body>
+</html>
